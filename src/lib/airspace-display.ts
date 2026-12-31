@@ -14,10 +14,15 @@ export interface AirspaceDisplay {
 
 const NEUTRAL_BOX = "bg-zinc-50 border-zinc-200"
 
+// 等太久就當查不到，免得「下一步」一直不能按
+const AIRSPACE_TIMEOUT_MS = 10_000
+
 /** 查詢失敗回傳 null，畫面顯示無法判定，不沿用前一個位置的結果 */
 export async function fetchAirspace(lat: number, lng: number): Promise<AirspaceResult | null> {
   try {
-    const res = await fetch(`/api/airspace/query?lat=${lat}&lng=${lng}`)
+    const res = await fetch(`/api/airspace/query?lat=${lat}&lng=${lng}`, {
+      signal: AbortSignal.timeout(AIRSPACE_TIMEOUT_MS),
+    })
     return res.ok ? await res.json() : null
   } catch {
     return null

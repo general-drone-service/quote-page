@@ -86,7 +86,6 @@ export function QuoteStep1({
     if (!searchInput.trim() || searchInput.trim().length < 2) return
     setGeocoding(true)
     setGeocodeError("")
-    setAirspace(null)
     setBuildingName(null)
 
     try {
@@ -108,7 +107,7 @@ export function QuoteStep1({
     } finally {
       setGeocoding(false)
     }
-  }, [searchInput, updateForm, setBuildingName, refetchForPosition, setAirspace])
+  }, [searchInput, updateForm, setBuildingName, refetchForPosition])
 
   // ── My location (GPS) ────────────────────────────────────────────────────
   const handleMyLocation = useCallback(async () => {
@@ -118,7 +117,6 @@ export function QuoteStep1({
     }
     setLocating(true)
     setGeocodeError("")
-    setAirspace(null)
     setBuildingName(null)
 
     navigator.geolocation.getCurrentPosition(
@@ -152,7 +150,7 @@ export function QuoteStep1({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     )
-  }, [updateForm, refetchForPosition, setAirspace, setBuildingName])
+  }, [updateForm, refetchForPosition, setBuildingName])
 
   // ── Manual coordinate input ───────────────────────────────────────────────
   const handleCoordApply = useCallback(() => {
@@ -173,7 +171,9 @@ export function QuoteStep1({
 
   const isNoFly = airspace?.status === "NoFly"
   const airspaceDisplay = describeAirspace(airspace)
-  const canProceed = formData.lat && formData.lng && formData.clientName && !isNoFly
+  // 位置或空域還在查就先不能下一步，否則會繞過禁飛區
+  const isChecking = geocoding || locating || posUpdating
+  const canProceed = formData.lat && formData.lng && formData.clientName && !isNoFly && !isChecking
 
   return (
     <div className="space-y-6">
@@ -264,7 +264,7 @@ export function QuoteStep1({
       )}
 
       {/* Airspace status */}
-      {(airspace || airspaceFailed) && (
+      {!posUpdating && (airspace || airspaceFailed) && (
         <div className={`p-4 rounded-lg border ${airspaceDisplay.boxClass}`}>
           <div className="flex items-center gap-2">
             <span className="text-lg">{airspaceDisplay.icon}</span>
