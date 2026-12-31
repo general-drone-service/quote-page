@@ -154,7 +154,7 @@ export function QuoteStep1({
         updateForm({ lat, lng, address: `${lat.toFixed(6)}, ${lng.toFixed(6)}` })
         setSearchInput(`${lat.toFixed(6)}, ${lng.toFixed(6)}`)
         await refetchForPosition(lat, lng)
-        setLocating(false)
+        if (!lookup.signal.aborted) setLocating(false)
       },
       (err) => {
         if (lookup.signal.aborted) return
