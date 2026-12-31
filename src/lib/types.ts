@@ -2,7 +2,8 @@
 
 export type MissionType = "Cleaning" | "Inspection" | "Coating" | "Solar" | "Other"
 export type BuildingType = "commercial" | "luxury" | "house" | "factory" | "solar"
-export type AirspaceStatus = "OK" | "NeedPermit" | "NoFly"
+/** NoneFound：靜態清單沒碰到，不代表可以作業 */
+export type AirspaceStatus = "NoneFound" | "NeedPermit" | "NoFly"
 export type WeatherType = "W0" | "W1" | "W2" | "W3" | "W4" | "W5"
 export type RiskLevel = "R0" | "R1" | "R2" | "R3" | "R4"
 export type Decision = "GO" | "CONDITIONAL" | "NO_GO"

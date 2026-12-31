@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useRef } from "react"
 import type { AirspaceResult } from "@/lib/types"
+import { describeAirspace, fetchAirspace } from "@/lib/airspace-display"
 import type { QuoteFormData } from "./quote-defaults"
 import { SERVICE_OPTIONS, getWeatherRisk } from "./quote-defaults"
 import { QuoteMap } from "./QuoteMap"
@@ -58,15 +59,20 @@ export function QuoteStep1({
   const [coordError, setCoordError] = useState("")
   const [posUpdating, setPosUpdating] = useState(false)
   const [locating, setLocating] = useState(false)
+  const [airspaceFailed, setAirspaceFailed] = useState(false)
+  const airspaceRequestRef = useRef(0)
 
   // ── Re-fetch airspace for any lat/lng ────────────────────────────────────
   const refetchForPosition = useCallback(async (lat: number, lng: number) => {
+    // 只採用最後一次查詢，避免先前位置的結果蓋掉現在的位置
+    const requestId = ++airspaceRequestRef.current
     setPosUpdating(true)
-    try {
-      const airRes = await fetch(`/api/airspace/query?lat=${lat}&lng=${lng}`)
-      setAirspace(await airRes.json())
-    } catch { /* non-critical */ }
-    finally { setPosUpdating(false) }
+    setAirspaceFailed(false)
+    const result = await fetchAirspace(lat, lng)
+    if (requestId !== airspaceRequestRef.current) return
+    setAirspace(result)
+    setAirspaceFailed(!result)
+    setPosUpdating(false)
   }, [setAirspace])
 
   // ── Called by draggable marker or map click ───────────────────────────────
@@ -166,6 +172,7 @@ export function QuoteStep1({
   }, [coordInput, updateForm, refetchForPosition])
 
   const isNoFly = airspace?.status === "NoFly"
+  const airspaceDisplay = describeAirspace(airspace)
   const canProceed = formData.lat && formData.lng && formData.clientName && !isNoFly
 
   return (
@@ -257,24 +264,13 @@ export function QuoteStep1({
       )}
 
       {/* Airspace status */}
-      {airspace && (
-        <div className={`p-4 rounded-lg border ${
-          isNoFly ? "bg-red-50 border-red-200" :
-          airspace.status === "NeedPermit" ? "bg-yellow-50 border-yellow-200" :
-          "bg-green-50 border-green-200"
-        }`}>
+      {(airspace || airspaceFailed) && (
+        <div className={`p-4 rounded-lg border ${airspaceDisplay.boxClass}`}>
           <div className="flex items-center gap-2">
-            <span className="text-lg">
-              {isNoFly ? "🚫" : airspace.status === "NeedPermit" ? "⚠️" : "✅"}
-            </span>
-            <span className="font-medium">
-              {isNoFly ? "禁飛區 — 無法作業" :
-               airspace.status === "NeedPermit"
-                 ? `需申請空域許可（額外 ${airspace.admin_days_added} 天行政流程）`
-                 : "空域狀態正常，可直接作業"}
-            </span>
+            <span className="text-lg">{airspaceDisplay.icon}</span>
+            <span className="font-medium">{airspaceDisplay.title}</span>
           </div>
-          {airspace.reason && <p className="text-sm text-zinc-600 mt-1">{airspace.reason}</p>}
+          {airspace?.reason && <p className="text-sm text-zinc-600 mt-1">{airspace.reason}</p>}
         </div>
       )}
 
