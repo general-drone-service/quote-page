@@ -48,6 +48,8 @@ function parseCoordinates(raw: string): { lat: number; lng: number } | null {
   return null
 }
 
+const GEOCODE_TIMEOUT_MS = 10_000
+
 export function QuoteStep1({
   formData, updateForm, airspace, setAirspace,
   setBuildingName, buildingName, onNext,
@@ -61,6 +63,18 @@ export function QuoteStep1({
   const [locating, setLocating] = useState(false)
   const [airspaceFailed, setAirspaceFailed] = useState(false)
   const airspaceRequestRef = useRef(0)
+
+  // 搜尋地址或 GPS 定位只留最後一次；使用者自己指定位置時作廢，免得晚回的結果蓋掉新座標
+  const lookupRef = useRef<AbortController | null>(null)
+  const startLookup = useCallback(() => {
+    lookupRef.current?.abort()
+    return (lookupRef.current = new AbortController())
+  }, [])
+  const cancelLookup = useCallback(() => {
+    lookupRef.current?.abort()
+    setGeocoding(false)
+    setLocating(false)
+  }, [])
 
   // ── Re-fetch airspace for any lat/lng ────────────────────────────────────
   const refetchForPosition = useCallback(async (lat: number, lng: number) => {
@@ -77,22 +91,29 @@ export function QuoteStep1({
 
   // ── Called by draggable marker or map click ───────────────────────────────
   const handlePositionChange = useCallback((lat: number, lng: number) => {
+    cancelLookup()
     updateForm({ lat, lng })
     refetchForPosition(lat, lng)
-  }, [updateForm, refetchForPosition])
+  }, [updateForm, refetchForPosition, cancelLookup])
 
   // ── Address / name geocode (auto-detect mode on backend) ──────────────────
   const handleGeocode = useCallback(async () => {
     if (!searchInput.trim() || searchInput.trim().length < 2) return
+    const lookup = startLookup()
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; lookup.abort() }, GEOCODE_TIMEOUT_MS)
     setGeocoding(true)
     setGeocodeError("")
     setBuildingName(null)
 
     try {
       const geoRes = await fetch(
-        `/api/geocode?q=${encodeURIComponent(searchInput)}`
+        `/api/geocode?q=${encodeURIComponent(searchInput)}`,
+        { signal: lookup.signal }
       )
       const geo = await geoRes.json()
+      clearTimeout(timer)
+      if (lookup.signal.aborted) return
       if (geo.status !== "success") {
         setGeocodeError(geo.reason ?? "找不到此地址或建案名稱")
         setGeocoding(false)
@@ -103,11 +124,12 @@ export function QuoteStep1({
       if (geo.displayName) setBuildingName(geo.displayName)
       await refetchForPosition(geo.lat, geo.lng)
     } catch {
-      setGeocodeError("網路錯誤，請稍後再試")
+      if (timedOut || !lookup.signal.aborted) setGeocodeError("網路錯誤，請稍後再試")
     } finally {
-      setGeocoding(false)
+      clearTimeout(timer)
+      if (lookupRef.current === lookup) setGeocoding(false)
     }
-  }, [searchInput, updateForm, setBuildingName, refetchForPosition])
+  }, [searchInput, updateForm, setBuildingName, refetchForPosition, startLookup])
 
   // ── My location (GPS) ────────────────────────────────────────────────────
   const handleMyLocation = useCallback(async () => {
@@ -115,12 +137,14 @@ export function QuoteStep1({
       setGeocodeError("您的瀏覽器不支援定位功能")
       return
     }
+    const lookup = startLookup()
     setLocating(true)
     setGeocodeError("")
     setBuildingName(null)
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        if (lookup.signal.aborted) return
         const { latitude: lat, longitude: lng } = pos.coords
         if (lat < 21 || lat > 26 || lng < 118 || lng > 123) {
           setGeocodeError("目前位置不在台灣範圍內")
@@ -133,6 +157,7 @@ export function QuoteStep1({
         setLocating(false)
       },
       (err) => {
+        if (lookup.signal.aborted) return
         setLocating(false)
         switch (err.code) {
           case err.PERMISSION_DENIED:
@@ -150,7 +175,7 @@ export function QuoteStep1({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     )
-  }, [updateForm, refetchForPosition, setBuildingName])
+  }, [updateForm, refetchForPosition, setBuildingName, startLookup])
 
   // ── Manual coordinate input ───────────────────────────────────────────────
   const handleCoordApply = useCallback(() => {
@@ -164,10 +189,11 @@ export function QuoteStep1({
       setCoordError("座標不在台灣範圍內")
       return
     }
+    cancelLookup()
     updateForm({ lat: parsed.lat, lng: parsed.lng })
     refetchForPosition(parsed.lat, parsed.lng)
     setCoordInput("")
-  }, [coordInput, updateForm, refetchForPosition])
+  }, [coordInput, updateForm, refetchForPosition, cancelLookup])
 
   const isNoFly = airspace?.status === "NoFly"
   const airspaceDisplay = describeAirspace(airspace)
