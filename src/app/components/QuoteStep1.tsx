@@ -341,10 +341,11 @@ export function QuoteStep1({
         {/* Airspace permit + insufficient lead time warning */}
         {airspace?.status === "NeedPermit" && formData.expectedDate && (() => {
           const today = new Date(); today.setHours(0, 0, 0, 0)
-          const diff = Math.ceil((new Date(formData.expectedDate).getTime() - today.getTime()) / 86400000)
+          // 只給日期會當成 UTC，在台灣會多算一天；補時間才是當地日期
+          const diff = Math.round((new Date(`${formData.expectedDate}T00:00`).getTime() - today.getTime()) / 86400000)
           if (diff < 15) return (
             <div className="mt-2 p-3 rounded-lg border bg-red-50 border-red-200 text-red-700 text-xs">
-              🚨 空域申請須於作業 <strong>15 日前</strong>提出（含軍方禁止區域為 30 日前），目前距施工日僅 <strong>{diff} 天</strong>，請立即向主管機關申請空域許可，否則無法如期開工。
+              🚨 空域申請須於作業 <strong>15 日前</strong>提出（含軍方禁止區域為 30 日前），目前距施工日<strong>不足 15 日</strong>，請立即向主管機關申請空域許可，否則無法如期開工。
             </div>
           )
           return null
