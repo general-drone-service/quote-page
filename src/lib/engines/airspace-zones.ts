@@ -56,7 +56,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 25.0698, lng: 121.5516,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於松山機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於松山機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -65,7 +65,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 24.2646, lng: 120.6213,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於台中機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於台中機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -74,7 +74,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 23.9739, lng: 121.6168,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於花蓮機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於花蓮機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -83,7 +83,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 22.9503, lng: 120.2057,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於台南機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於台南機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -92,7 +92,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 23.4615, lng: 120.3932,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於嘉義機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於嘉義機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -101,7 +101,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 22.7023, lng: 120.4613,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於屏東機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於屏東機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 3,
   },
   {
@@ -110,7 +110,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 24.4278, lng: 118.3594,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於金門機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於金門機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 5,
   },
   {
@@ -119,7 +119,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 23.5697, lng: 119.6278,
     radius_km: 5,
     status: "NeedPermit",
-    reason: "位於馬公機場管制空域 5km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於馬公機場管制空域 5km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 5,
   },
   {
@@ -128,7 +128,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 22.0279, lng: 121.5353,
     radius_km: 3,
     status: "NeedPermit",
-    reason: "位於蘭嶼機場管制空域 3km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於蘭嶼機場管制空域 3km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 5,
   },
   {
@@ -137,7 +137,7 @@ export const TAIWAN_AIRSPACE_ZONES: AirZone[] = [
     lat: 23.3673, lng: 119.5128,
     radius_km: 3,
     status: "NeedPermit",
-    reason: "位於望安機場管制空域 3km 範圍內，須向 CAA 提出 LAANC 申請",
+    reason: "位於望安機場管制空域 3km 範圍內，須向民航局提出遙控無人機活動申請，核准後才能作業",
     admin_days: 5,
   },
 ]

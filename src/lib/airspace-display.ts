@@ -34,10 +34,11 @@ export function describeAirspace(airspace: AirspaceResult | null | undefined): A
   switch (airspace?.status) {
     case "NoFly":
       return { icon: "🚫", title: "禁飛區 — 無法作業", summary: "🚫 禁飛區", boxClass: "bg-red-50 border-red-200" }
+    // 期限依民航局常見問題第 17 題與遙控無人機管理規則第 31 條
     case "NeedPermit":
       return {
         icon: "⚠️",
-        title: `需申請空域許可（額外 ${airspace.admin_days_added} 天行政流程）`,
+        title: "需申請空域許可（須於作業 15 日前提出；含軍方禁止區域為 30 日前）",
         summary: "⚠️ 需申請許可",
         boxClass: "bg-yellow-50 border-yellow-200",
       }

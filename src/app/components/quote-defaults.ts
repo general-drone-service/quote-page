@@ -29,9 +29,9 @@ export interface WeatherRisk {
 // Month 1–12 → risk entry
 const WEATHER_RISK_BY_MONTH: WeatherRisk[] = [
   // Jan
-  { level: "low",    season: "冬季乾燥",   icon: "☀️", concerns: ["偶有東北季風強風"], advice: "施工最佳時段，可正常安排工期", bufferDays: 0 },
+  { level: "low",    season: "冬季乾燥",   icon: "☀️", concerns: ["偶有東北季風強風"], advice: "留意強風；實際工期以場勘確認為準", bufferDays: 0 },
   // Feb
-  { level: "low",    season: "冬末",       icon: "☀️", concerns: ["東北季風漸弱", "偶有霧氣"], advice: "施工條件佳，留意霧日能見度", bufferDays: 1 },
+  { level: "low",    season: "冬末",       icon: "☀️", concerns: ["東北季風漸弱", "偶有霧氣"], advice: "留意霧日能見度；實際工期以場勘確認為準", bufferDays: 1 },
   // Mar
   { level: "medium", season: "梅雨前期",   icon: "🌦", concerns: ["降雨機率上升", "濕度高，塗料固化受影響"], advice: "建議預留 2 天緩衝，確認施工前 72h 無雨", bufferDays: 2 },
   // Apr
@@ -50,9 +50,9 @@ const WEATHER_RISK_BY_MONTH: WeatherRisk[] = [
   // Oct
   { level: "medium", season: "東北季風轉強", icon: "🌬", concerns: ["東北季風強化", "迎風面風速 >8m/s", "東北部降雨增多"], advice: "留意迎風面作業，預留 2 天緩衝", bufferDays: 2 },
   // Nov
-  { level: "medium", season: "東北季風盛期", icon: "🌬", concerns: ["持續東北風", "北部 / 迎風面多雨", "低溫影響塗層"], advice: "南部施工條件尚可；北部需預留 3 天緩衝", bufferDays: 2 },
+  { level: "medium", season: "東北季風盛期", icon: "🌬", concerns: ["持續東北風", "北部 / 迎風面多雨", "低溫影響塗層"], advice: "留意迎風面與降雨；北部需預留 3 天緩衝，實際工期以場勘確認為準", bufferDays: 2 },
   // Dec
-  { level: "low",    season: "冬季乾燥",   icon: "☀️", concerns: ["偶有強北風", "日夜溫差大"], advice: "施工最佳時段，注意低溫對塗料的最低施作溫度", bufferDays: 0 },
+  { level: "low",    season: "冬季乾燥",   icon: "☀️", concerns: ["偶有強北風", "日夜溫差大"], advice: "注意低溫對塗料的最低施作溫度；實際工期以場勘確認為準", bufferDays: 0 },
 ]
 
 /**
