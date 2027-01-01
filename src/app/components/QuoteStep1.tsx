@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useRef } from "react"
 import type { AirspaceResult } from "@/lib/types"
+import { describeAirspace, fetchAirspace } from "@/lib/airspace-display"
 import type { QuoteFormData } from "./quote-defaults"
 import { SERVICE_OPTIONS, getWeatherRisk } from "./quote-defaults"
 import { QuoteMap } from "./QuoteMap"
@@ -47,6 +48,8 @@ function parseCoordinates(raw: string): { lat: number; lng: number } | null {
   return null
 }
 
+const GEOCODE_TIMEOUT_MS = 10_000
+
 export function QuoteStep1({
   formData, updateForm, airspace, setAirspace,
   setBuildingName, buildingName, onNext,
@@ -58,36 +61,59 @@ export function QuoteStep1({
   const [coordError, setCoordError] = useState("")
   const [posUpdating, setPosUpdating] = useState(false)
   const [locating, setLocating] = useState(false)
+  const [airspaceFailed, setAirspaceFailed] = useState(false)
+  const airspaceRequestRef = useRef(0)
+
+  // 搜尋地址或 GPS 定位只留最後一次；使用者自己指定位置時作廢，免得晚回的結果蓋掉新座標
+  const lookupRef = useRef<AbortController | null>(null)
+  const startLookup = useCallback(() => {
+    lookupRef.current?.abort()
+    return (lookupRef.current = new AbortController())
+  }, [])
+  const cancelLookup = useCallback(() => {
+    lookupRef.current?.abort()
+    setGeocoding(false)
+    setLocating(false)
+  }, [])
 
   // ── Re-fetch airspace for any lat/lng ────────────────────────────────────
   const refetchForPosition = useCallback(async (lat: number, lng: number) => {
+    // 只採用最後一次查詢，避免先前位置的結果蓋掉現在的位置
+    const requestId = ++airspaceRequestRef.current
     setPosUpdating(true)
-    try {
-      const airRes = await fetch(`/api/airspace/query?lat=${lat}&lng=${lng}`)
-      setAirspace(await airRes.json())
-    } catch { /* non-critical */ }
-    finally { setPosUpdating(false) }
+    setAirspaceFailed(false)
+    const result = await fetchAirspace(lat, lng)
+    if (requestId !== airspaceRequestRef.current) return
+    setAirspace(result)
+    setAirspaceFailed(!result)
+    setPosUpdating(false)
   }, [setAirspace])
 
   // ── Called by draggable marker or map click ───────────────────────────────
   const handlePositionChange = useCallback((lat: number, lng: number) => {
+    cancelLookup()
     updateForm({ lat, lng })
     refetchForPosition(lat, lng)
-  }, [updateForm, refetchForPosition])
+  }, [updateForm, refetchForPosition, cancelLookup])
 
   // ── Address / name geocode (auto-detect mode on backend) ──────────────────
   const handleGeocode = useCallback(async () => {
     if (!searchInput.trim() || searchInput.trim().length < 2) return
+    const lookup = startLookup()
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; lookup.abort() }, GEOCODE_TIMEOUT_MS)
     setGeocoding(true)
     setGeocodeError("")
-    setAirspace(null)
     setBuildingName(null)
 
     try {
       const geoRes = await fetch(
-        `/api/geocode?q=${encodeURIComponent(searchInput)}`
+        `/api/geocode?q=${encodeURIComponent(searchInput)}`,
+        { signal: lookup.signal }
       )
       const geo = await geoRes.json()
+      clearTimeout(timer)
+      if (lookup.signal.aborted) return
       if (geo.status !== "success") {
         setGeocodeError(geo.reason ?? "找不到此地址或建案名稱")
         setGeocoding(false)
@@ -98,11 +124,12 @@ export function QuoteStep1({
       if (geo.displayName) setBuildingName(geo.displayName)
       await refetchForPosition(geo.lat, geo.lng)
     } catch {
-      setGeocodeError("網路錯誤，請稍後再試")
+      if (timedOut || !lookup.signal.aborted) setGeocodeError("網路錯誤，請稍後再試")
     } finally {
-      setGeocoding(false)
+      clearTimeout(timer)
+      if (lookupRef.current === lookup) setGeocoding(false)
     }
-  }, [searchInput, updateForm, setBuildingName, refetchForPosition, setAirspace])
+  }, [searchInput, updateForm, setBuildingName, refetchForPosition, startLookup])
 
   // ── My location (GPS) ────────────────────────────────────────────────────
   const handleMyLocation = useCallback(async () => {
@@ -110,13 +137,14 @@ export function QuoteStep1({
       setGeocodeError("您的瀏覽器不支援定位功能")
       return
     }
+    const lookup = startLookup()
     setLocating(true)
     setGeocodeError("")
-    setAirspace(null)
     setBuildingName(null)
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        if (lookup.signal.aborted) return
         const { latitude: lat, longitude: lng } = pos.coords
         if (lat < 21 || lat > 26 || lng < 118 || lng > 123) {
           setGeocodeError("目前位置不在台灣範圍內")
@@ -126,9 +154,10 @@ export function QuoteStep1({
         updateForm({ lat, lng, address: `${lat.toFixed(6)}, ${lng.toFixed(6)}` })
         setSearchInput(`${lat.toFixed(6)}, ${lng.toFixed(6)}`)
         await refetchForPosition(lat, lng)
-        setLocating(false)
+        if (!lookup.signal.aborted) setLocating(false)
       },
       (err) => {
+        if (lookup.signal.aborted) return
         setLocating(false)
         switch (err.code) {
           case err.PERMISSION_DENIED:
@@ -146,7 +175,7 @@ export function QuoteStep1({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     )
-  }, [updateForm, refetchForPosition, setAirspace, setBuildingName])
+  }, [updateForm, refetchForPosition, setBuildingName, startLookup])
 
   // ── Manual coordinate input ───────────────────────────────────────────────
   const handleCoordApply = useCallback(() => {
@@ -160,13 +189,17 @@ export function QuoteStep1({
       setCoordError("座標不在台灣範圍內")
       return
     }
+    cancelLookup()
     updateForm({ lat: parsed.lat, lng: parsed.lng })
     refetchForPosition(parsed.lat, parsed.lng)
     setCoordInput("")
-  }, [coordInput, updateForm, refetchForPosition])
+  }, [coordInput, updateForm, refetchForPosition, cancelLookup])
 
   const isNoFly = airspace?.status === "NoFly"
-  const canProceed = formData.lat && formData.lng && formData.clientName && !isNoFly
+  const airspaceDisplay = describeAirspace(airspace)
+  // 位置或空域還在查就先不能下一步，否則會繞過禁飛區
+  const isChecking = geocoding || locating || posUpdating
+  const canProceed = formData.lat && formData.lng && formData.clientName && !isNoFly && !isChecking
 
   return (
     <div className="space-y-6">
@@ -257,24 +290,13 @@ export function QuoteStep1({
       )}
 
       {/* Airspace status */}
-      {airspace && (
-        <div className={`p-4 rounded-lg border ${
-          isNoFly ? "bg-red-50 border-red-200" :
-          airspace.status === "NeedPermit" ? "bg-yellow-50 border-yellow-200" :
-          "bg-green-50 border-green-200"
-        }`}>
+      {!posUpdating && (airspace || airspaceFailed) && (
+        <div className={`p-4 rounded-lg border ${airspaceDisplay.boxClass}`}>
           <div className="flex items-center gap-2">
-            <span className="text-lg">
-              {isNoFly ? "🚫" : airspace.status === "NeedPermit" ? "⚠️" : "✅"}
-            </span>
-            <span className="font-medium">
-              {isNoFly ? "禁飛區 — 無法作業" :
-               airspace.status === "NeedPermit"
-                 ? `需申請空域許可（額外 ${airspace.admin_days_added} 天行政流程）`
-                 : "空域狀態正常，可直接作業"}
-            </span>
+            <span className="text-lg">{airspaceDisplay.icon}</span>
+            <span className="font-medium">{airspaceDisplay.title}</span>
           </div>
-          {airspace.reason && <p className="text-sm text-zinc-600 mt-1">{airspace.reason}</p>}
+          {airspace?.reason && <p className="text-sm text-zinc-600 mt-1">{airspace.reason}</p>}
         </div>
       )}
 

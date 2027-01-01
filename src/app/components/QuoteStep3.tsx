@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react"
 import type { AirspaceResult, PricingResult, TimeResult } from "@/lib/types"
+import { describeAirspace } from "@/lib/airspace-display"
 import { computeDailyArea } from "@/lib/engines/productivity-engine"
 import { estimateTime } from "@/lib/engines/time-engine"
 import { generateQuote } from "@/lib/engines/pricing-engine"
@@ -185,10 +186,7 @@ export function QuoteStep3({
             )}
             <InfoRow
               label="空域"
-              value={
-                !airspace || airspace.status === "OK" ? "✅ 可直接作業" :
-                airspace.status === "NeedPermit" ? "⚠️ 需申請許可" : "🚫 禁飛區"
-              }
+              value={describeAirspace(airspace).summary}
             />
             {formData.regionExposure && <InfoRow label="環境曝露" value={formData.regionExposure === "windward" ? "迎風面" : formData.regionExposure === "leeward" ? "背風面" : formData.regionExposure === "coastal" ? "沿海" : "開闊屋頂"} />}
             {formData.crowdDensity && <InfoRow label="人流密度" value={formData.crowdDensity === "low" ? "低" : formData.crowdDensity === "medium" ? "中" : "高"} />}

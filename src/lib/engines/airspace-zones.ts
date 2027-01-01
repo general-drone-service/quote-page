@@ -202,7 +202,7 @@ export function queryAirspaceByCoords(lat: number, lng: number): AirspaceQueryRe
   }
 
   return {
-    status: "OK",
+    status: "NoneFound",
     admin_days_added: 0,
     ruleset_version: "v1.1-static",
   }
