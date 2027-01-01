@@ -1,9 +1,10 @@
 import { afterEach, describe, it, expect, vi } from "vitest"
 import { GET } from "@/app/api/airspace/query/route"
 import { describeAirspace, fetchAirspace, AIRSPACE_NONE_FOUND, AIRSPACE_UNKNOWN } from "./airspace-display"
-import { queryAirspaceByCoords } from "./engines/airspace-zones"
+import { queryAirspaceByCoords, TAIWAN_AIRSPACE_ZONES } from "./engines/airspace-zones"
 import type { AirspaceResult } from "./types"
 
+const PERMIT_TITLE = "需申請空域許可（須於作業 15 日前提出；含軍方禁止區域為 30 日前）"
 const FORBIDDEN = /正常|可直接作業|可飛|✅/
 
 function texts(airspace: AirspaceResult | null) {
@@ -63,6 +64,17 @@ describe("describeAirspace", () => {
     expect(describeAirspace(queryAirspaceByCoords(25.0782, 121.2327)).summary).toBe("🚫 禁飛區")
     const songshan = describeAirspace(queryAirspaceByCoords(25.0698, 121.5516))
     expect(songshan.summary).toBe("⚠️ 需申請許可")
-    expect(songshan.title).toBe("需申請空域許可（額外 3 天行政流程）")
+    expect(songshan.title).toBe(PERMIT_TITLE)
+  })
+
+  it("uses the CAA filing deadline and wording for every permit airport", () => {
+    const permits = TAIWAN_AIRSPACE_ZONES.filter((z) => z.status === "NeedPermit")
+    expect(permits).toHaveLength(10)
+    for (const zone of permits) {
+      const result = queryAirspaceByCoords(zone.lat, zone.lng)
+      expect(describeAirspace(result).title).toBe(PERMIT_TITLE)
+      expect(result.reason).toContain("須向民航局提出遙控無人機活動申請，核准後才能作業")
+      expect(result.reason).not.toMatch(/LAANC|CAA/)
+    }
   })
 })

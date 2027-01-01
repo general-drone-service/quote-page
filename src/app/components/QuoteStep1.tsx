@@ -341,15 +341,16 @@ export function QuoteStep1({
         {/* Airspace permit + insufficient lead time warning */}
         {airspace?.status === "NeedPermit" && formData.expectedDate && (() => {
           const today = new Date(); today.setHours(0, 0, 0, 0)
-          const diff = Math.ceil((new Date(formData.expectedDate).getTime() - today.getTime()) / 86400000)
-          if (diff < 14) return (
+          // 只給日期會當成 UTC，在台灣會多算一天；補時間才是當地日期
+          const diff = Math.round((new Date(`${formData.expectedDate}T00:00`).getTime() - today.getTime()) / 86400000)
+          if (diff < 15) return (
             <div className="mt-2 p-3 rounded-lg border bg-red-50 border-red-200 text-red-700 text-xs">
-              🚨 空域申請需至少提前 <strong>兩週（14 天）</strong>辦理，目前距施工日僅 <strong>{diff} 天</strong>，請立即向主管機關申請空域許可，否則無法如期開工。
+              🚨 空域申請須於作業 <strong>15 日前</strong>提出（含軍方禁止區域為 30 日前），目前距施工日<strong>不足 15 日</strong>，請立即向主管機關申請空域許可，否則無法如期開工。
             </div>
           )
           return null
         })()}
-        <WeatherRiskBadge date={formData.expectedDate} />
+        {!isNoFly && <WeatherRiskBadge date={formData.expectedDate} />}
       </div>
 
       {/* Urgent */}
@@ -443,7 +444,7 @@ const RISK_STYLES: Record<string, { bg: string; border: string; text: string; ba
   medium: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-800", badge: "bg-amber-100 text-amber-700" },
   high:   { bg: "bg-red-50",   border: "border-red-200",   text: "text-red-800",   badge: "bg-red-100   text-red-700"   },
 }
-const RISK_LABELS: Record<string, string> = { low: "低風險", medium: "中度風險", high: "高風險" }
+const RISK_LABELS: Record<string, string> = { low: "天氣低風險", medium: "天氣中度風險", high: "天氣高風險" }
 
 function WeatherRiskBadge({ date }: { date?: string }) {
   const risk = getWeatherRisk(date)
